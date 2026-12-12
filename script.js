@@ -1,5 +1,5 @@
 // Replace with your number: 91 + 10 digits, no + or spaces
-const WHATSAPP_NUMBER = "918604966546";
+const WHATSAPP_NUMBER = "919682905703";
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => document.querySelectorAll(s);
