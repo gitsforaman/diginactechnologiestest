@@ -1621,3 +1621,10 @@ html[data-theme="light"] { color-scheme: light; --bg: #f3f6fc; --bg-light: #ffff
 [data-theme="light"] .globe-chips button { background: rgba(40,123,255,.08); }
 [data-theme="light"] .marquee-track span { color: #4a5a72; }
 [data-theme="light"] .cursor-glow { background: radial-gradient(circle, rgba(40,123,255,.10), transparent 65%); }
+
+/* ===== SOUND TOGGLE ===== */
+.sound-toggle { margin-left: 8px; }
+.sound-toggle .icon-off { display: none; }
+.sound-toggle[data-muted="true"] .icon-on { display: none; }
+.sound-toggle[data-muted="true"] .icon-off { display: block; }
+@media (max-width: 800px) { .sound-toggle { order: 1; margin-left: 8px; } }
