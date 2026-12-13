@@ -405,3 +405,58 @@ $$(".count").forEach((el) => {
   });
   if (calm) draw(0);
 })();
+
+// Button click sounds (synthesised, no audio files needed)
+(function () {
+  const toggle = $("#soundToggle");
+  let muted = false;
+  try { muted = localStorage.getItem("diginac-sound") === "off"; } catch (e) {}
+  let actx;
+
+  function tone(freq, end, start, dur, vol, type) {
+    const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime + start;
+    o.type = type || "sine";
+    o.frequency.setValueAtTime(freq, t);
+    o.frequency.exponentialRampToValueAtTime(end, t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(actx.destination);
+    o.start(t); o.stop(t + dur + 0.02);
+  }
+
+  function play(kind) {
+    if (muted) return;
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      if (actx.state === "suspended") actx.resume();
+      if (kind === "primary") { tone(520, 660, 0, 0.09, 0.14); tone(780, 1040, 0.07, 0.14, 0.12); }
+      else if (kind === "toggle") { tone(420, 760, 0, 0.14, 0.14, "triangle"); }
+      else if (kind === "chip") { tone(900, 700, 0, 0.06, 0.09); }
+      else { tone(560, 340, 0, 0.07, 0.13); }
+    } catch (e) {}
+  }
+
+  document.addEventListener("click", (e) => {
+    const el = e.target.closest("button, .btn, .nav-links a, .wa-float, summary, .footer a, [role='button']");
+    if (!el || el === toggle) return;
+    if (el.matches(".btn-primary, .nav-cta, .wa-float")) play("primary");
+    else if (el.matches("#themeToggle, #menuToggle")) play("toggle");
+    else if (el.closest("#globeChips")) play("chip");
+    else play("click");
+  }, true);
+
+  if (toggle) {
+    const sync = () => {
+      toggle.dataset.muted = String(muted);
+      toggle.setAttribute("aria-label", muted ? "Unmute click sounds" : "Mute click sounds");
+    };
+    sync();
+    toggle.addEventListener("click", () => {
+      muted = !muted;
+      try { localStorage.setItem("diginac-sound", muted ? "off" : "on"); } catch (e) {}
+      sync();
+      play("toggle");
+    });
+  }
+})();
