@@ -460,3 +460,136 @@ $$(".count").forEach((el) => {
     });
   }
 })();
+
+// Preloader
+(function () {
+  const pre = $("#preloader");
+  if (!pre) return;
+  const started = performance.now();
+  const hide = () => setTimeout(() => {
+    pre.classList.add("done");
+    setTimeout(() => pre.remove(), 700);
+  }, Math.max(0, 1300 - (performance.now() - started)));
+  if (document.readyState === "complete") hide();
+  else addEventListener("load", hide);
+})();
+
+// Word-by-word heading reveal
+if (!calm && "IntersectionObserver" in window) {
+  $$(".section-heading h2, .global-copy h2").forEach((h2) => {
+    let i = 0;
+    [...h2.childNodes].forEach((node) => {
+      if (node.nodeType === 3) {
+        const frag = document.createDocumentFragment();
+        node.textContent.split(/(\s+)/).forEach((tok) => {
+          if (!tok) return;
+          if (/^\s+$/.test(tok)) { frag.appendChild(document.createTextNode(" ")); return; }
+          const w = document.createElement("span");
+          w.className = "w"; w.style.setProperty("--i", i++); w.textContent = tok;
+          frag.appendChild(w);
+        });
+        node.replaceWith(frag);
+      } else if (node.nodeType === 1) {
+        node.classList.add("w"); node.style.setProperty("--i", i++);
+      }
+    });
+  });
+}
+
+// Hero network background
+(function () {
+  const hero = $(".hero");
+  if (!hero || calm) return;
+  const cv = document.createElement("canvas");
+  cv.className = "hero-network";
+  hero.prepend(cv);
+  const ctx = cv.getContext("2d");
+  let w = 0, h = 0, nodes = [], visible = true;
+  const mouse = { x: -999, y: -999 };
+
+  function size() {
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    w = hero.clientWidth; h = hero.clientHeight;
+    cv.width = w * dpr; cv.height = h * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const n = Math.min(70, Math.round((w * h) / (innerWidth < 700 ? 22000 : 15000)));
+    nodes = Array.from({ length: n }, () => ({
+      x: Math.random() * w, y: Math.random() * h,
+      vx: (Math.random() - 0.5) * 0.3, vy: (Math.random() - 0.5) * 0.3,
+    }));
+  }
+  new ResizeObserver(size).observe(hero);
+  hero.addEventListener("pointermove", (e) => {
+    const r = hero.getBoundingClientRect();
+    mouse.x = e.clientX - r.left; mouse.y = e.clientY - r.top;
+  });
+  hero.addEventListener("pointerleave", () => (mouse.x = mouse.y = -999));
+  new IntersectionObserver((e) => (visible = e[0].isIntersecting)).observe(hero);
+
+  (function loop() {
+    requestAnimationFrame(loop);
+    if (!visible) return;
+    const rgb = document.documentElement.dataset.theme === "light" ? "30,90,200" : "110,170,255";
+    ctx.clearRect(0, 0, w, h);
+    for (let i = 0; i < nodes.length; i++) {
+      const a = nodes[i];
+      a.x += a.vx; a.y += a.vy;
+      if (a.x < 0 || a.x > w) a.vx *= -1;
+      if (a.y < 0 || a.y > h) a.vy *= -1;
+      ctx.beginPath(); ctx.arc(a.x, a.y, 1.6, 0, 7);
+      ctx.fillStyle = `rgba(${rgb},.6)`; ctx.fill();
+      for (let j = i + 1; j < nodes.length; j++) {
+        const b = nodes[j], d = Math.hypot(a.x - b.x, a.y - b.y);
+        if (d < 120) {
+          ctx.strokeStyle = `rgba(${rgb},${0.22 * (1 - d / 120)})`;
+          ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+        }
+      }
+      const dm = Math.hypot(a.x - mouse.x, a.y - mouse.y);
+      if (dm < 160) {
+        ctx.strokeStyle = `rgba(112,225,188,${0.5 * (1 - dm / 160)})`;
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(mouse.x, mouse.y); ctx.stroke();
+      }
+    }
+  })();
+})();
+
+// Section dots navigation
+(function () {
+  const labels = { home: "Home", about: "About", services: "Services", approach: "Approach", work: "Work", global: "Global", partnerships: "Partners", careers: "Careers", faq: "FAQ", contact: "Contact" };
+  const secs = [...$$("main section[id]")].filter((s) => labels[s.id]);
+  if (!secs.length) return;
+  const nav = document.createElement("nav");
+  nav.className = "dots-nav";
+  nav.setAttribute("aria-label", "Page sections");
+  const btns = secs.map((s) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.setAttribute("aria-label", labels[s.id]);
+    b.innerHTML = `<span>${labels[s.id]}</span>`;
+    b.addEventListener("click", () => s.scrollIntoView({ behavior: calm ? "auto" : "smooth" }));
+    nav.appendChild(b);
+    return b;
+  });
+  document.body.appendChild(nav);
+  const update = () => {
+    let idx = 0;
+    secs.forEach((s, i) => { if (s.getBoundingClientRect().top < innerHeight * 0.45) idx = i; });
+    btns.forEach((b, i) => b.classList.toggle("active", i === idx));
+  };
+  addEventListener("scroll", update, { passive: true });
+  update();
+})();
+
+// Subtle 3D tilt on cards
+if (!calm && matchMedia("(pointer: fine)").matches) {
+  $$(".service-card, .case-card").forEach((card) => {
+    card.addEventListener("pointermove", (e) => {
+      const r = card.getBoundingClientRect();
+      const x = (e.clientX - r.left) / r.width - 0.5;
+      const y = (e.clientY - r.top) / r.height - 0.5;
+      card.style.transform = `perspective(900px) rotateX(${-y * 5}deg) rotateY(${x * 5}deg) translateY(-6px)`;
+    });
+    card.addEventListener("pointerleave", () => (card.style.transform = ""));
+  });
+}
